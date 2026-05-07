@@ -1,0 +1,35 @@
+{
+  "name": "FPV·RIS Radio Intelligence System",
+  "short_name": "FPV·RIS",
+  "description": "Dashboard FPV intelligent — SRWS, télémétrie, analyse pilotage",
+  "start_url": "./fpv-ris-mobile.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#060810",
+  "background_color": "#060810",
+  "lang": "fr",
+  "categories": ["utilities", "sports"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "SRWS Dashboard",
+      "short_name": "SRWS",
+      "description": "Smart Return Warning System",
+      "url": "./fpv-ris-mobile.html#srws",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

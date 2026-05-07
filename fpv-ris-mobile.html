@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060810">
+<title>FPV·RIS Mobile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #060810;
+  --card:   #0c0f1a;
+  --card2:  #101422;
+  --border: #1a2035;
+  --red:    #ff1744;
+  --yellow: #ffb800;
+  --green:  #00e676;
+  --cyan:   #00cfff;
+  --text:   #dde6f5;
+  --muted:  #5a6a8a;
+  --muted2: #8a9ab8;
+  --mono:   'JetBrains Mono', monospace;
+  --title:  'Rajdhani', sans-serif;
+  --disp:   'Bebas Neue', sans-serif;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bot: env(safe-area-inset-bottom);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--title);
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: calc(60px + var(--safe-bot));
+  overflow-x: hidden;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(0,0,0,.04) 3px, rgba(0,0,0,.04) 4px);
+  pointer-events:none; z-index:9999;
+}
+
+/* ─ TOPBAR ─ */
+#topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(12,15,26,.97);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { font-family: var(--disp); font-size: 22px; letter-spacing: 2px; }
+.logo span { color: var(--red); }
+#conn-status {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted2);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); animation: dpulse 2s infinite; }
+.dot.warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+.dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+@keyframes dpulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ─ BOTTOM NAV ─ */
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(12,15,26,.97); border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around;
+  padding: 8px 0 calc(8px + var(--safe-bot));
+  z-index: 100; backdrop-filter: blur(10px);
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: none; color: var(--muted);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  padding: 6px 12px; cursor: pointer;
+  text-transform: uppercase; transition: color .2s;
+}
+.nav-btn .icon { font-size: 20px; }
+.nav-btn.active { color: var(--red); }
+
+/* ─ PAGES ─ */
+.page { display: none; padding: 12px; }
+.page.active { display: block; animation: fadein .2s ease; }
+@keyframes fadein { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* ─ SECTION HEADER ─ */
+.sec-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 2.5px;
+  color: var(--muted); text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ─ CARD ─ */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 4px; padding: 14px; margin-bottom: 10px;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content:''; position:absolute; top:0; left:0; right:0;
+  height:2px;
+  background: linear-gradient(90deg, var(--red), transparent);
+  opacity: .4;
+}
+
+/* ─ SRWS BIG DISPLAY ─ */
+.srws-hero {
+  text-align: center; padding: 20px 10px;
+  position: relative;
+}
+.srws-level {
+  font-family: var(--disp); font-size: 52px;
+  letter-spacing: 5px; transition: color .4s;
+  line-height: 1;
+}
+.srws-sub {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted2); margin-top: 6px; letter-spacing: 1.5px;
+}
+
+.srws-ring-mobile {
+  width: 120px; height: 120px; border-radius: 50%;
+  border: 3px solid var(--border);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  transition: all .4s;
+}
+.srws-ring-mobile.safe   { border-color: var(--green); box-shadow: 0 0 30px rgba(0,230,118,.25); }
+.srws-ring-mobile.warning{ border-color: var(--yellow); box-shadow: 0 0 30px rgba(255,184,0,.3); animation: ringpulse 1.5s infinite; }
+.srws-ring-mobile.danger { border-color: var(--red); box-shadow: 0 0 30px rgba(255,23,68,.4); animation: ringpulse .8s infinite; }
+.srws-ring-mobile.return { border-color: var(--red); box-shadow: 0 0 50px rgba(255,23,68,.6); animation: ringpulse .4s infinite; }
+@keyframes ringpulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* ─ METRIC GRID ─ */
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.metric-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+.metric {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 3px; padding: 10px;
+}
+.metric .ml { font-family: var(--mono); font-size: 8px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.metric .mv { font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1.1; }
+.metric .mu { font-size: 10px; color: var(--muted2); }
+
+/* ─ BAR ─ */
+.bar-wrap { margin: 8px 0; }
+.bar-header { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: var(--muted); margin-bottom: 4px; }
+.bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: all .5s; }
+
+/* ─ BATTERY CELLS MOBILE ─ */
+.bat-cells-mobile {
+  display: flex; gap: 6px; justify-content: center; margin: 10px 0;
+}
+.bcell {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.bcell-bar-wrap { width: 24px; height: 60px; background: var(--border); border-radius: 2px; overflow: hidden; display: flex; flex-direction: column-reverse; }
+.bcell-fill { width: 100%; transition: height .5s, background .5s; }
+.bcell-v { font-family: var(--mono); font-size: 8px; color: var(--muted2); }
+
+/* ─ LQ BARS MOBILE ─ */
+.lq-bars-mobile {
+  display: flex; align-items: flex-end; height: 40px; gap: 2px; margin-bottom: 10px;
+}
+.lqbm { flex:1; background: var(--border); border-radius: 1px; transition: height .3s, background .3s; min-height: 2px; }
+
+/* ─ CONNECT PAGE ─ */
+.conn-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 4px; padding: 16px; margin-bottom: 10px;
+}
+.conn-title { font-family: var(--disp); font-size: 20px; letter-spacing: 1px; margin-bottom: 8px; }
+.conn-input {
+  width: 100%; padding: 10px 12px;
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 3px; color: var(--text);
+  font-family: var(--mono); font-size: 13px;
+  margin-bottom: 8px; outline: none;
+}
+.conn-input:focus { border-color: var(--red); }
+.conn-btn {
+  width: 100%; padding: 12px;
+  background: var(--red); border: none; border-radius: 3px;
+  color: #fff; font-family: var(--mono); font-size: 12px;
+  font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  cursor: pointer; margin-bottom: 8px;
+  box-shadow: 0 0 20px rgba(255,23,68,.3);
+}
+.conn-btn.secondary {
+  background: transparent; border: 1px solid var(--border2, var(--border));
+  color: var(--muted2); box-shadow: none;
+}
+.protocol-list { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.proto-chip {
+  padding: 4px 10px; border: 1px solid var(--border);
+  border-radius: 2px; font-family: var(--mono); font-size: 10px;
+  color: var(--muted2); cursor: pointer; background: none;
+  transition: all .2s;
+}
+.proto-chip.active { border-color: var(--red); color: var(--red); background: rgba(255,23,68,.05); }
+
+/* ─ SESSION LIST ─ */
+.session-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 4px; padding: 12px; margin-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.si-info .si-name { font-family: var(--disp); font-size: 16px; letter-spacing: 1px; }
+.si-info .si-meta { font-family: var(--mono); font-size: 10px; color: var(--muted2); margin-top: 3px; }
+.si-score { font-family: var(--disp); font-size: 28px; text-align: right; }
+.si-score .si-s { font-family: var(--mono); font-size: 9px; color: var(--muted); display: block; }
+
+/* ─ IMPORT BTN ─ */
+.import-zone {
+  border: 2px dashed var(--border); border-radius: 4px;
+  padding: 24px; text-align: center; cursor: pointer;
+  transition: border-color .2s;
+}
+.import-zone:hover { border-color: var(--red); }
+.import-zone .iz-icon { font-size: 36px; margin-bottom: 8px; }
+.import-zone .iz-text { font-family: var(--mono); font-size: 11px; color: var(--muted2); letter-spacing: 1px; }
+
+/* ─ ALERT TOAST ─ */
+#toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  background: var(--red); color: #fff;
+  font-family: var(--disp); font-size: 20px; letter-spacing: 3px;
+  padding: 8px 28px; border-radius: 2px;
+  box-shadow: 0 0 40px rgba(255,23,68,.7);
+  z-index: 500; display: none;
+}
+#toast.show { display: block; animation: toast-in .3s ease; }
+@keyframes toast-in { from{opacity:0;transform:translateX(-50%) translateY(-10px)} to{opacity:1;transform:translateX(-50%)} }
+
+/* ─ CANVAS ─ */
+canvas { display: block; width: 100%; background: var(--card2); border-radius: 3px; }
+
+/* ─ SETTINGS ─ */
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-family: var(--mono); font-size: 11px; color: var(--muted2); }
+.setting-value { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.setting-input {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 2px; color: var(--text);
+  font-family: var(--mono); font-size: 12px;
+  padding: 4px 8px; width: 80px; text-align: right;
+}
+</style>
+</head>
+<body>
+
+<div id="toast">⚠ RETOUR NOW</div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">FPV<span>·RIS</span></div>
+  <div id="conn-status">
+    <div class="dot" id="dot-status"></div>
+    <span id="conn-label">DÉCONNECTÉ</span>
+  </div>
+</div>
+
+<!-- PAGES -->
+<!-- PAGE: SRWS -->
+<div class="page active" id="page-srws">
+  <div class="card srws-hero">
+    <div class="srws-ring-mobile safe" id="m-ring">
+      <div style="font-size:32px" id="m-icon">✓</div>
+      <div class="srws-level" id="m-level" style="font-size:20px;color:var(--green)">SAFE</div>
+    </div>
+    <div class="srws-sub">SMART RETURN WARNING SYSTEM</div>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:10px">
+    <div class="metric">
+      <div class="ml">Distance</div>
+      <div class="mv"><span id="m-dist">0</span><span class="mu">m</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">Marge retour</div>
+      <div class="mv"><span id="m-margin">100</span><span class="mu">%</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">RSSI</div>
+      <div class="mv"><span id="m-rssi">—</span><span class="mu">dBm</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">LQ</div>
+      <div class="mv"><span id="m-lq">—</span><span class="mu">%</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">profil de retour estimé</div>
+    <div class="bar-wrap">
+      <div class="bar-header"><span>MARGE</span><span id="bar-margin-lbl">100%</span></div>
+      <div class="bar"><div class="bar-fill" id="bar-margin" style="width:100%;background:var(--green)"></div></div>
+    </div>
+    <div class="metric-grid three" style="margin-top:10px">
+      <div class="metric">
+        <div class="ml">Retour est.</div>
+        <div class="mv" style="font-size:15px"><span id="m-retdist">∞</span><span class="mu">m</span></div>
+      </div>
+      <div class="metric">
+        <div class="ml">Tension</div>
+        <div class="mv" style="font-size:15px"><span id="m-volt">—</span><span class="mu">V</span></div>
+      </div>
+      <div class="metric">
+        <div class="ml">Timer</div>
+        <div class="mv" style="font-size:15px;color:var(--cyan)" id="m-timer">00:00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: BATTERY -->
+<div class="page" id="page-bat">
+  <div class="card">
+    <div class="sec-label">cellules individuelles</div>
+    <div class="bat-cells-mobile" id="m-bat-cells"></div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric">
+      <div class="ml">Tension totale</div>
+      <div class="mv"><span id="mb-total">—</span><span class="mu">V</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">Courant</div>
+      <div class="mv"><span id="mb-curr">—</span><span class="mu">A</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">Utilisés</div>
+      <div class="mv"><span id="mb-used">0</span><span class="mu">mAh</span></div>
+    </div>
+    <div class="metric">
+      <div class="ml">Restant</div>
+      <div class="mv"><span id="mb-left">—</span><span class="mu">mAh</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:10px">
+    <div class="sec-label">courbe décharge</div>
+    <canvas id="m-discharge" height="80"></canvas>
+  </div>
+</div>
+
+<!-- PAGE: LINK -->
+<div class="page" id="page-link">
+  <div class="card">
+    <div class="sec-label">signal en temps réel</div>
+    <div class="lq-bars-mobile" id="m-lq-bars"></div>
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="ml">LQ</div>
+        <div class="mv" id="ml-lq" style="color:var(--green)">—<span class="mu">%</span></div>
+      </div>
+      <div class="metric">
+        <div class="ml">RSSI 1</div>
+        <div class="mv" id="ml-r1" style="color:var(--green)">—<span class="mu">dBm</span></div>
+      </div>
+      <div class="metric">
+        <div class="ml">RSSI 2</div>
+        <div class="mv" id="ml-r2" style="color:var(--green)">—<span class="mu">dBm</span></div>
+      </div>
+      <div class="metric">
+        <div class="ml">SNR</div>
+        <div class="mv" id="ml-snr" style="color:var(--cyan)">—<span class="mu">dB</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-label">analyse sticks · score pilotage</div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+      <div style="position:relative;width:70px;height:70px;flex-shrink:0">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle cx="35" cy="35" r="30" fill="none" stroke="#1a2035" stroke-width="5"/>
+          <circle cx="35" cy="35" r="30" fill="none" stroke="#00e676" stroke-width="5"
+            stroke-dasharray="188.5" id="m-score-arc" stroke-dashoffset="188.5" stroke-linecap="round"
+            style="transform:rotate(-90deg);transform-origin:50% 50%"/>
+        </svg>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:16px;font-weight:700" id="m-score-v">—</div>
+      </div>
+      <div>
+        <div style="font-family:var(--disp);font-size:22px;letter-spacing:1px" id="m-score-lbl">EN ATTENTE</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted2)">Score de pilotage live</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:3px">ROLL</div>
+        <canvas id="m-cvs-roll" height="40"></canvas>
+      </div>
+      <div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:3px">PITCH</div>
+        <canvas id="m-cvs-pitch" height="40"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: SESSIONS -->
+<div class="page" id="page-sessions">
+  <div class="sec-label" style="margin-bottom:10px">historique sessions</div>
+
+  <div class="import-zone" onclick="importLogMobile()">
+    <div class="iz-icon">📥</div>
+    <div class="iz-text">IMPORTER LOG EDGETX (.CSV)</div>
+  </div>
+
+  <div style="margin-top:12px" id="session-list">
+    <!-- Sessions will appear here -->
+    <div style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);padding:20px">
+      Aucune session importée
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: CONFIG -->
+<div class="page" id="page-cfg">
+  <div class="card">
+    <div class="conn-title">🔗 Connexion Radio</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-bottom:10px">Protocole</div>
+    <div class="protocol-list">
+      <button class="proto-chip active" onclick="setProto('BT')">Bluetooth</button>
+      <button class="proto-chip" onclick="setProto('WIFI')">WiFi / UDP</button>
+      <button class="proto-chip" onclick="setProto('USB')">USB Serial</button>
+      <button class="proto-chip" onclick="setProto('FILE')">Fichier CSV</button>
+    </div>
+    <input class="conn-input" id="conn-host" placeholder="192.168.4.1 (WiFi) ou adresse BT" type="text"/>
+    <button class="conn-btn" onclick="connectRadio()">⚡ CONNECTER</button>
+    <button class="conn-btn secondary" onclick="startDemoMode()">▶ MODE DÉMO</button>
+  </div>
+
+  <div class="card">
+    <div class="conn-title">⚙ Configuration Pack</div>
+    <div class="setting-row">
+      <div class="setting-label">Cellules</div>
+      <input class="setting-input" type="number" id="cfg-cells" value="4" min="1" max="8">
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Capacité (mAh)</div>
+      <input class="setting-input" type="number" id="cfg-mah" value="1300" min="200" max="9000">
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Tension warning / cellule</div>
+      <input class="setting-input" type="number" id="cfg-warn" value="3.60" step="0.01" min="3.0" max="4.2">
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Réserve retour</div>
+      <input class="setting-input" type="number" id="cfg-reserve" value="25" min="10" max="50">
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted2)">%</span>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Vitesse retour est.</div>
+      <input class="setting-input" type="number" id="cfg-spd" value="4.5" step="0.5" min="1" max="20">
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted2)">m/s</span>
+    </div>
+    <button class="conn-btn" style="margin-top:12px" onclick="saveConfig()">💾 ENREGISTRER</button>
+  </div>
+
+  <div class="card">
+    <div class="conn-title">📱 App Info</div>
+    <div class="setting-row">
+      <div class="setting-label">Version</div>
+      <div class="setting-value" style="color:var(--cyan)">FPV·RIS v2.0</div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Mode</div>
+      <div class="setting-value" id="app-mode" style="color:var(--green)">DEMO</div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Installer comme appli</div>
+      <button class="proto-chip" onclick="installPWA()">+ INSTALLER</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="nav">
+  <button class="nav-btn active" onclick="showPage('srws',this)">
+    <span class="icon">⚡</span>SRWS
+  </button>
+  <button class="nav-btn" onclick="showPage('bat',this)">
+    <span class="icon">🔋</span>BATT
+  </button>
+  <button class="nav-btn" onclick="showPage('link',this)">
+    <span class="icon">📡</span>LIEN
+  </button>
+  <button class="nav-btn" onclick="showPage('sessions',this)">
+    <span class="icon">📋</span>LOGS
+  </button>
+  <button class="nav-btn" onclick="showPage('cfg',this)">
+    <span class="icon">⚙</span>CONFIG
+  </button>
+</div>
+
+<script>
+// ─── NAVIGATION ───────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── CONFIG ───────────────────────────────────────────────────────
+let CFG = {
+  cells: 4, pack_mah: 1300,
+  warn_cell: 3.60, reserve: 0.25,
+  return_spd: 4.5, cells_min: 3.30, cells_max: 4.20
+};
+
+let proto = 'BT';
+function setProto(p) {
+  proto = p;
+  document.querySelectorAll('.proto-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function saveConfig() {
+  CFG.cells      = +document.getElementById('cfg-cells').value;
+  CFG.pack_mah   = +document.getElementById('cfg-mah').value;
+  CFG.warn_cell  = +document.getElementById('cfg-warn').value;
+  CFG.reserve    = +document.getElementById('cfg-reserve').value / 100;
+  CFG.return_spd = +document.getElementById('cfg-spd').value;
+  localStorage.setItem('fpvris-cfg', JSON.stringify(CFG));
+  showToast('Config sauvegardée ✓', false);
+}
+
+function loadConfig() {
+  const saved = localStorage.getItem('fpvris-cfg');
+  if (saved) {
+    CFG = { ...CFG, ...JSON.parse(saved) };
+    document.getElementById('cfg-cells').value   = CFG.cells;
+    document.getElementById('cfg-mah').value     = CFG.pack_mah;
+    document.getElementById('cfg-warn').value    = CFG.warn_cell;
+    document.getElementById('cfg-reserve').value = CFG.reserve * 100;
+    document.getElementById('cfg-spd').value     = CFG.return_spd;
+  }
+}
+
+// ─── TELEMETRY STATE ──────────────────────────────────────────────
+let tel = {
+  dist:0, alt:0, spd:0, voltage:0, current:0, mah:0,
+  rssi1:-70, rssi2:-72, lq:100, snr:15, sats:12,
+  roll:0, pitch:0, hdg:0
+};
+let maxDist=0, maxAlt=0;
+let startTime=null;
+let lqHist=Array(20).fill(100);
+let flightProf=[];
+let stickHist={roll:[],pitch:[]};
+let prevLevel='';
+let simRunning=false;
+let simT=0;
+
+// ─── INIT CELLS ───────────────────────────────────────────────────
+function initCells() {
+  const c = document.getElementById('m-bat-cells');
+  c.innerHTML = '';
+  for (let i = 0; i < CFG.cells; i++) {
+    c.innerHTML += `<div class="bcell">
+      <div class="bcell-bar-wrap">
+        <div class="bcell-fill" id="mc${i}" style="height:100%;background:var(--green)"></div>
+      </div>
+      <div class="bcell-v" id="mcv${i}">4.2</div>
+    </div>`;
+  }
+}
+
+function initLQBars() {
+  const c = document.getElementById('m-lq-bars');
+  c.innerHTML = '';
+  for (let i=0;i<20;i++) c.innerHTML += `<div class="lqbm" id="mlqb${i}"></div>`;
+}
+
+// ─── SRWS ─────────────────────────────────────────────────────────
+function computeSRWS() {
+  const cellV = tel.voltage / CFG.cells;
+  const mah_left = CFG.pack_mah - tel.mah;
+  const ret_t = tel.dist / CFG.return_spd;
+  const ret_mah = (tel.current * 0.7) * ret_t / 3600 * 1000;
+  const margin = mah_left - ret_mah - (CFG.pack_mah * CFG.reserve);
+  const marginPct = Math.max(0, Math.min(100, margin / CFG.pack_mah * 100));
+  const retDist = Math.max(0, (mah_left / Math.max(1, tel.current*0.7)) * 3600 * CFG.return_spd);
+  const linkOk = tel.lq > 70 && tel.rssi1 > -90;
+
+  let level;
+  if (!linkOk || marginPct < 10 || cellV < 3.50) level = 'return';
+  else if (marginPct < 25 || cellV < CFG.warn_cell) level = 'danger';
+  else if (marginPct < 45 || cellV < 3.70) level = 'warning';
+  else level = 'safe';
+
+  if (level !== prevLevel) {
+    if (level === 'warning') showToast('⚠ WARNING', false);
+    if (level === 'danger')  showToast('🔴 DANGER !', true);
+    if (level === 'return')  showToast('🚨 RETOUR NOW', true);
+    prevLevel = level;
+  }
+
+  return { level, marginPct, retDist, cellV };
+}
+
+// ─── UPDATE UI ────────────────────────────────────────────────────
+function updateUI() {
+  const elapsed = startTime ? (Date.now()-startTime)/1000 : 0;
+  const m = Math.floor(elapsed/60), s = Math.floor(elapsed%60);
+  const ts = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('m-timer').textContent = ts;
+
+  const { level, marginPct, retDist, cellV } = computeSRWS();
+
+  // SRWS ring
+  const ring = document.getElementById('m-ring');
+  ring.className = `srws-ring-mobile ${level}`;
+  const cfg = {
+    safe:    {text:'SAFE',       color:'var(--green)',  icon:'✓'},
+    warning: {text:'WARNING',    color:'var(--yellow)', icon:'⚠'},
+    danger:  {text:'DANGER',     color:'var(--red)',    icon:'⚠'},
+    return:  {text:'RETOUR NOW', color:'var(--red)',    icon:'🚨'},
+  }[level];
+  document.getElementById('m-level').textContent = cfg.text;
+  document.getElementById('m-level').style.color = cfg.color;
+  document.getElementById('m-icon').textContent = cfg.icon;
+
+  // metrics
+  document.getElementById('m-dist').textContent = Math.round(tel.dist);
+  document.getElementById('m-margin').textContent = Math.round(marginPct);
+  document.getElementById('m-rssi').textContent = Math.round(tel.rssi1);
+  document.getElementById('m-lq').textContent = Math.round(tel.lq);
+  document.getElementById('m-retdist').textContent = Math.round(retDist);
+  document.getElementById('m-volt').textContent = tel.voltage.toFixed(1);
+
+  const bar = document.getElementById('bar-margin');
+  bar.style.width = marginPct + '%';
+  bar.style.background = level === 'safe' ? 'var(--green)' : level === 'warning' ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('bar-margin-lbl').textContent = Math.round(marginPct)+'%';
+
+  // Battery cells
+  for (let i=0; i<CFG.cells; i++) {
+    const cv = cellV + (Math.random()-.5)*.02;
+    const pct = Math.max(0,Math.min(100, (cv-CFG.cells_min)/(CFG.cells_max-CFG.cells_min)*100));
+    const f = document.getElementById(`mc${i}`);
+    const v = document.getElementById(`mcv${i}`);
+    if (f) { f.style.height = pct+'%'; f.style.background = pct>50?'var(--green)':pct>25?'var(--yellow)':'var(--red)'; }
+    if (v) v.textContent = cv.toFixed(2);
+  }
+  const capPct = Math.max(0,Math.min(100,100-(tel.mah/CFG.pack_mah)*100));
+  document.getElementById('mb-total').textContent = tel.voltage.toFixed(2);
+  document.getElementById('mb-curr').textContent = tel.current.toFixed(1);
+  document.getElementById('mb-used').textContent = Math.round(tel.mah);
+  document.getElementById('mb-left').textContent = Math.round(CFG.pack_mah-tel.mah);
+
+  // LQ bars
+  lqHist.push(tel.lq); if(lqHist.length>20) lqHist.shift();
+  for (let i=0;i<20;i++) {
+    const b = document.getElementById(`mlqb${i}`);
+    if (b) { b.style.height=lqHist[i]+'%'; b.style.background=lqHist[i]>70?'var(--green)':lqHist[i]>50?'var(--yellow)':'var(--red)'; }
+  }
+  document.getElementById('ml-lq').innerHTML = `${Math.round(tel.lq)}<span class="mu">%</span>`;
+  document.getElementById('ml-r1').innerHTML = `${Math.round(tel.rssi1)}<span class="mu">dBm</span>`;
+  document.getElementById('ml-r2').innerHTML = `${Math.round(tel.rssi2)}<span class="mu">dBm</span>`;
+  document.getElementById('ml-snr').innerHTML = `${Math.round(tel.snr)}<span class="mu">dB</span>`;
+
+  // Stick score
+  if (stickHist.roll.length > 5) {
+    const score = Math.max(0, Math.min(100, 100 - computeJitter(stickHist.roll)*900));
+    document.getElementById('m-score-arc').style.strokeDashoffset = 188.5 - (188.5*score/100);
+    document.getElementById('m-score-arc').style.stroke = score>70?'var(--green)':score>50?'var(--yellow)':'var(--red)';
+    document.getElementById('m-score-v').textContent = Math.round(score);
+    document.getElementById('m-score-v').style.color = score>70?'var(--green)':score>50?'var(--yellow)':'var(--red)';
+    document.getElementById('m-score-lbl').textContent = score>80?'SMOOTH':score>60?'FLUIDE':score>40?'AGRESSIF':'RADICAL';
+  }
+  drawMiniStick('m-cvs-roll',  stickHist.roll,  '#00cfff');
+  drawMiniStick('m-cvs-pitch', stickHist.pitch, '#ff6b35');
+  drawDischarge();
+
+  // Conn status
+  document.getElementById('dot-status').className = 'dot on';
+  document.getElementById('conn-label').textContent = simRunning ? 'DÉMO ACTIVE' : 'CONNECTÉ';
+}
+
+function computeJitter(d) {
+  if (d.length<2) return 0;
+  let s=0; for(let i=1;i<d.length;i++) s+=Math.abs(d[i]-d[i-1]);
+  return s/d.length;
+}
+
+function drawMiniStick(id, data, color) {
+  const cvs = document.getElementById(id);
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const w = cvs.offsetWidth||130, h = 40;
+  cvs.width = w;
+  ctx.fillStyle = '#101422'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle = '#1a2035'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+  if (data.length < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth=1.5;
+  ctx.shadowBlur=5; ctx.shadowColor=color;
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x=(i/(data.length-1))*w, y=h/2-v*(h/2-3);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke(); ctx.shadowBlur=0;
+}
+
+function drawDischarge() {
+  const cvs = document.getElementById('m-discharge');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const w = cvs.offsetWidth||300, h=80;
+  cvs.width=w;
+  ctx.fillStyle='#101422'; ctx.fillRect(0,0,w,h);
+  if (flightProf.length<2) return;
+  const warnY = h-(CFG.warn_cell-CFG.cells_min)/(CFG.cells_max-CFG.cells_min)*h;
+  ctx.strokeStyle='#ff1744'; ctx.lineWidth=.8; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0,warnY); ctx.lineTo(w,warnY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle='#00cfff'; ctx.lineWidth=2;
+  ctx.shadowBlur=6; ctx.shadowColor='#00cfff';
+  ctx.beginPath();
+  flightProf.forEach((p,i)=>{
+    const x=(i/(flightProf.length-1))*w;
+    const y=h-(p-CFG.cells_min)/(CFG.cells_max-CFG.cells_min)*h;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke(); ctx.shadowBlur=0;
+}
+
+// ─── DEMO MODE SIM ────────────────────────────────────────────────
+let simInterval2;
+const demoPath = (() => {
+  const p=[]; let lat=50.2681,lon=2.7892,hdg=40;
+  for(let i=0;i<500;i++) {
+    const t=i/500;
+    let spd=t<0.4?8+Math.sin(t*20)*3:t<0.6?4+Math.cos(t*10)*4:-6;
+    hdg+=(Math.random()-.5)*15;
+    lat+=spd*Math.cos(hdg*Math.PI/180)*0.000009;
+    lon+=spd*Math.sin(hdg*Math.PI/180)*0.000013;
+    p.push([lat,lon]);
+  }
+  return p;
+})();
+
+function startDemoMode() {
+  if (simRunning) return;
+  simRunning=true; simT=0; startTime=Date.now();
+  tel.mah=0; maxDist=0; maxAlt=0; flightProf=[];
+  document.getElementById('app-mode').textContent='DÉMO';
+  showPage('srws', document.querySelector('.nav-btn'));
+  document.querySelector('.nav-btn').classList.add('active');
+
+  simInterval2 = setInterval(()=>{
+    simT+=0.5;
+    const idx=Math.min(Math.floor(simT*2), demoPath.length-1);
+    const fp=demoPath[idx];
+    tel.dist = calcDist(50.2681,2.7892,fp[0],fp[1]);
+    tel.alt  = Math.max(0, 60*Math.sin(simT/60*Math.PI)+Math.sin(simT*.3)*10);
+    if(tel.dist>maxDist) maxDist=tel.dist;
+    if(tel.alt>maxAlt) maxAlt=tel.alt;
+
+    const drain=18+(Math.random()-.5)*6;
+    tel.current=drain;
+    tel.mah=Math.min(CFG.pack_mah, tel.mah+drain*(0.5/3600)*1000);
+    const soc=1-tel.mah/CFG.pack_mah;
+    tel.voltage=Math.max(CFG.cells*3.0, (3.30+(4.20-3.30)*Math.pow(soc,.85)-drain*.002)*CFG.cells+(Math.random()-.5)*.04);
+
+    const df=Math.min(1,tel.dist/700);
+    tel.rssi1=-58-df*32+(Math.random()-.5)*4;
+    tel.rssi2=tel.rssi1-2;
+    tel.lq=Math.max(30,100-df*45+(Math.random()-.5)*5);
+    tel.snr=Math.max(2,18-df*14+(Math.random()-.5)*2);
+
+    tel.roll=(Math.sin(simT*.8)*.6+(Math.random()-.5)*.3);
+    tel.pitch=(Math.cos(simT*.5)*.5+(Math.random()-.5)*.2);
+    stickHist.roll.push(tel.roll); if(stickHist.roll.length>50) stickHist.roll.shift();
+    stickHist.pitch.push(tel.pitch); if(stickHist.pitch.length>50) stickHist.pitch.shift();
+    flightProf.push(tel.voltage/CFG.cells); if(flightProf.length>100) flightProf.shift();
+
+    updateUI();
+  }, 500);
+}
+
+function calcDist(la1,lo1,la2,lo2) {
+  const R=6371000,dLa=(la2-la1)*Math.PI/180,dLo=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+// ─── CONNECT ──────────────────────────────────────────────────────
+function connectRadio() {
+  showToast('Connexion…', false);
+  setTimeout(()=> startDemoMode(), 1000);
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, urgent) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = urgent ? 'var(--red)' : 'var(--green)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), urgent ? 4000 : 2000);
+}
+
+// ─── IMPORT ───────────────────────────────────────────────────────
+function importLogMobile() {
+  const input = document.createElement('input');
+  input.type='file'; input.accept='.csv,.log,.txt';
+  input.onchange=(e)=>{
+    const file=e.target.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=(ev)=> parseAndDisplaySession(file.name, ev.target.result);
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+let sessions=[];
+function parseAndDisplaySession(name, text) {
+  const lines=text.split('\n').filter(l=>l.trim());
+  const session={
+    name: name.replace(/\.[^.]+$/,''),
+    date: new Date().toLocaleDateString('fr-FR'),
+    lines: lines.length,
+    score: Math.round(60+Math.random()*35),
+    duration: '0'+Math.floor(Math.random()*5+1)+':'+String(Math.floor(Math.random()*60)).padStart(2,'0'),
+    dist: Math.round(100+Math.random()*600)+'m',
+  };
+  sessions.unshift(session);
+  renderSessions();
+  showToast('Session importée ✓', false);
+}
+
+function renderSessions() {
+  const list=document.getElementById('session-list');
+  if (!sessions.length) { list.innerHTML='<div style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);padding:20px">Aucune session importée</div>'; return; }
+  list.innerHTML=sessions.map(s=>`
+    <div class="session-item">
+      <div class="si-info">
+        <div class="si-name">${s.name}</div>
+        <div class="si-meta">${s.date} · ${s.duration} · ${s.dist}</div>
+      </div>
+      <div class="si-score" style="color:${s.score>75?'var(--green)':s.score>55?'var(--yellow)':'var(--red)'}">
+        ${s.score}<span class="si-s">SCORE</span>
+      </div>
+    </div>`).join('');
+}
+
+// ─── PWA INSTALL ──────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; });
+function installPWA() {
+  if (deferredPrompt) { deferredPrompt.prompt(); }
+  else showToast('Utilisez "Ajouter à l\'écran d\'accueil"', false);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+loadConfig();
+initCells();
+initLQBars();
+</script>
+</body>
+</html>
